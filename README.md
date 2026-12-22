@@ -1,22 +1,40 @@
 # MNIST optimizer comparison
 
-I compared full-batch gradient descent, mini-batch SGD, SGD with Polyak momentum, AdamW, and Muon with AdamW on the biases. They all train the same fully connected MNIST classifier with three hidden layers of width 128.
+A fully connected network (784 → 128 → 128 → 128 → 10) trained on MNIST using five different optimization methods: full-batch GD, mini-batch SGD, SGD with Polyak momentum, AdamW, and Muon for the weights with AdamW for the biases.
 
-## What I found
+Shared forward propagation, cross-entropy loss and backpropagation are implemented once. The optimizer-specific parameters and update rules are implemented separately.
+
+## Full-batch and mini-batch GD
 
 | Full-batch GD | Mini-batch SGD |
 | --- | --- |
-| ![Training and test cross-entropy for full-batch gradient descent](figures/full-batch-gd.png) | ![Training and test cross-entropy for SGD with batches of 128](figures/mini-batch-sgd.png) |
+| ![Full-batch GD](figures/full-batch-gd.png) | ![Mini-batch SGD](figures/mini-batch-sgd.png) |
 
-At learning rate 0.1, both runs ended near 1.8–1.9 test cross-entropy after roughly 1,000 updates. The mini-batch curve is noisier, but each update uses 128 examples instead of all 50,000. This is a comparison by update count, not by wall-clock time.
+Learning rate = 0.1; mini-batch size = 128.
 
-![Training and test cross-entropy for the lowest-loss AdamW setting](figures/adamw.png)
+Mini-batch GD achieved roughly the same result as full-batch GD under the same number of training steps (test loss around 1.8–1.9), while requiring a fraction of the computation for each parameter update.
 
-AdamW gave the lowest loss of the settings I tried: test cross-entropy was on the order of 0.1 near the end with batch size 128, learning rate 0.01, both moment coefficients set to 0.9, and weight decay 0.1. This implementation omits moment bias correction. The Muon bias update also lacks an epsilon safeguard.
+## SGD with momentum and Muon
 
-## Run it
+| Polyak momentum | Muon + AdamW |
+| --- | --- |
+| ![SGD with momentum](figures/polyak-momentum.png) | ![Muon with AdamW](figures/muon-adamw.png) |
 
-Open [optimizers.ipynb](optimizers.ipynb) for the other runs and their settings. The figures are saved local runs, not a fresh notebook execution.
+Batch size = 128, learning rate = 0.1, momentum = 0.9. Muon biases: β₁ = β₂ = 0.9, λ = 0.1.
+
+In the settings tried, the optimizers with momentum performed better than vanilla GD.
+
+## AdamW
+
+![AdamW training and test loss](figures/adamw.png)
+
+Of the optimization methods and hyperparameters I tried, AdamW with batch size = 128, learning rate = 0.01, β₁ = β₂ = 0.9 and λ = 0.1 gave the best result, pushing the training and test losses close to 10⁻¹.
+
+Losses are compared over 1,000 updates, not by training time. The AdamW implementation omits moment bias correction, and the Muon bias update does not include an epsilon safeguard.
+
+## Code
+
+[optimizers.ipynb](optimizers.ipynb) includes the other runs and hyperparameter settings. Figures are from previous local runs.
 
 ~~~sh
 pip install -r requirements.txt
@@ -24,6 +42,6 @@ python src/optimizer_comparisons/hw2_run_SGD.py
 python src/optimizer_comparisons/run_AdamW.py
 ~~~
 
-The scripts expect [mnist.pkl.gz](https://raw.githubusercontent.com/mnielsen/neural-networks-and-deep-learning/master/data/mnist.pkl.gz) in data/. The notebook can download it.
+The scripts expect [mnist.pkl.gz](https://raw.githubusercontent.com/mnielsen/neural-networks-and-deep-learning/master/data/mnist.pkl.gz) in `data/`. The notebook can download it.
 
-Based on PHY359 coursework at U of T. The shared network and loader draw on [Michael Nielsen's code](https://github.com/mnielsen/neural-networks-and-deep-learning).
+PHY359, University of Toronto. Shared network and data loader adapted from [Michael Nielsen's sample code](https://github.com/mnielsen/neural-networks-and-deep-learning).
